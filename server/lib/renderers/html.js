@@ -1,11 +1,8 @@
 /**
- * @overview lib/renderers/html
- *
+ * @file lib/renderers/html
  * @description
  * This service is responsible for compiling valid HTML documents given a path
  * to a handlebars template.
- *
- * @requires moment
  * @requires process
  * @requires path
  * @requires inline-source
@@ -13,19 +10,16 @@
  * @requires server/lib/template
  * @requires server/lib/util
  */
-const moment = require('moment');
-const process = require('process');
-const debug = require('debug')('renderers:html');
+const process = require('node:process');
+const path = require('node:path');
+
+const debug = require('debug')('bhima:renderers:html');
 const { inlineSource } = require('inline-source');
-const path = require('path');
-const util = require('../util');
 const hbs = require('../template');
 const translateHelperFactory = require('../helpers/translate');
 const finance = require('../template/helpers/finance');
 
-const headers = {
-  'Content-Type' : 'text/html',
-};
+const headers = { 'Content-Type' : 'text/html', };
 
 exports.render = renderHTML;
 exports.extension = '.html';
@@ -33,12 +27,10 @@ exports.headers = headers;
 
 /**
  * @function getNodeModulesPath
- *
  * @description
  * This function returns the node_modules path, no matter where this file
  * lies by using node's underlying require() algorithm.
- *
- * @return {string} the node_modules path
+ * @returns {string} the node_modules path
  */
 function getNodeModulesPath() {
   const isWin = process.platform === 'win32';
@@ -49,18 +41,13 @@ function getNodeModulesPath() {
 
 /**
  *
- * @param {Object} data     Object of keys and values that will be made available to the template
- * @param {String} template Path to a handlebars template
- * @param {Object} options  The default options, including language setting
+ * @param {object} data     Object of keys and values that will be made available to the template
+ * @param {string} template Path to a handlebars template
+ * @param {object} options  The default options, including language setting
  * @returns {Promise}       Promise resolving in a rendered template (HTML)
  */
 async function renderHTML(data, template, options = {}) {
   debug(`initializing ${options.lang} date locale`);
-  // load local language for momentjs if possible
-  const languageDependency = `moment/locale/${options.lang}`;
-  util.loadModuleIfExists(languageDependency);
-
-  moment.locale(options.lang);
 
   // inlining assets requires absolute path to be passed to templates
   data.absolutePath = path.join(process.cwd(), 'client');

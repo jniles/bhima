@@ -1,18 +1,27 @@
 /**
  * indicators dashboard
  */
-const moment = require('moment');
 const process = require('./process');
+const { formatDate } = require('../../../../lib/renderers/helpers.js');
 
 exports.getIndicators = getIndicators;
+/**
+ *
+ * @param req
+ * @param res
+ */
 async function getIndicators(req, res) {
   const options = req.query;
   const rows = await lookupIndicators(options);
   res.status(200).json(rows);
 }
 
+/**
+ *
+ * @param options
+ */
 async function lookupIndicators(options) {
-  options.dateFrom = moment(options.dateFrom).format('YYYY-MM-DD');
-  options.dateTo = moment(options.dateTo).format('YYYY-MM-DD');
+  options.dateFrom = formatDate(options.dateFrom);
+  options.dateTo = formatDate(options.dateTo);
   return process.processIndicators(options);
 }

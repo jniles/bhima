@@ -8,9 +8,8 @@
  * @requires @imaworldhealth/coral
  */
 
-const debug = require('debug')('renderer:pdf');
+const debug = require('debug')('bhima:renderers:pdf');
 const coral = require('@ima-worldhealth/coral');
-
 const html = require('./html');
 
 const headers = {

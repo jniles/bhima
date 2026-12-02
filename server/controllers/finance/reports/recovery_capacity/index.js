@@ -2,11 +2,10 @@
  * @file ./finance/reports/recovery_capacity/
  */
 
-const moment = require('moment');
-
 const ReportManager = require('../../../../lib/ReportManager');
 const db = require('../../../../lib/db');
 const Exchange = require('../../exchange');
+const { formatDate } = require('../../../../lib/renderers/helpers.js');
 
 module.exports.report = report;
 
@@ -40,8 +39,8 @@ async function report(req, res) {
   const INVOICE_TRANSACTION_TYPE = 11;
   const INCOME_ACCOUNT_TYPE = 4;
 
-  const formatedDateFrom = moment(dateFrom).format('YYYY-MM-DD');
-  const formatedDateTo = moment(dateTo).format('YYYY-MM-DD');
+  const formattedDateFrom = formatDate(dateFrom);
+  const formattedDateTo = formatDate(dateTo);
 
   const daysWeek = [
     'FORM.LABELS.WEEK_DAYS.SUNDAY',
@@ -58,7 +57,7 @@ async function report(req, res) {
   let generalTable = `
       SELECT trans_id, trans_date, debit_equiv, credit_equiv,
         account_id, record_uuid, reference_uuid, transaction_type_id
-      FROM general_ledger WHERE DATE(trans_date) BETWEEN DATE("${formatedDateFrom}") AND DATE("${formatedDateTo}")
+      FROM general_ledger WHERE DATE(trans_date) BETWEEN DATE("${formattedDateFrom}") AND DATE("${formattedDateTo}")
     `;
 
   if (includeUnpostedValues) {
@@ -66,7 +65,7 @@ async function report(req, res) {
         UNION ALL
         SELECT trans_id, trans_date, debit_equiv, credit_equiv,
           account_id, record_uuid, reference_uuid, transaction_type_id
-        FROM posting_journal WHERE DATE(trans_date) BETWEEN DATE("${formatedDateFrom}") AND DATE("${formatedDateTo}")
+        FROM posting_journal WHERE DATE(trans_date) BETWEEN DATE("${formattedDateFrom}") AND DATE("${formattedDateTo}")
       `;
   }
 
@@ -164,10 +163,10 @@ async function report(req, res) {
   const auxiliaryCashboxesAccountIds = auxiliaryCashboxesAccountRows.map(item => item.id);
 
   const parameters = [
-    formatedDateTo, formatedDateTo, formatedDateFrom, formatedDateTo,
-    formatedDateFrom, formatedDateTo,
-    formatedDateFrom, formatedDateTo, auxiliaryCashboxesAccountIds,
-    formatedDateFrom, formatedDateTo,
+    formattedDateTo, formattedDateTo, formattedDateFrom, formattedDateTo,
+    formattedDateFrom, formattedDateTo,
+    formattedDateFrom, formattedDateTo, auxiliaryCashboxesAccountIds,
+    formattedDateFrom, formattedDateTo,
   ];
 
   const rows = await db.exec(query, parameters);
@@ -184,7 +183,8 @@ async function report(req, res) {
   let redLess60 = 0;
 
   rows.forEach(row => {
-    const numDays = moment(row.date).day();
+    const rowDate = formatDate(row.date);
+    const numDays = Temporal.PlainDate.from(rowDate).dayOfWeek % 7;
     row.dayOfWeek = daysWeek[numDays];
 
     if (row.total_invoiced > 0 || row.total_paid > 0) {

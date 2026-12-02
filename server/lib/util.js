@@ -8,20 +8,17 @@
  * @requires node:fs
  * @requires node:crypto
  * @requires node:os
- * @requires moment
+ * @requires csv/sync
  * @requires debug
- * @requires csvtojson
  */
 
 const path = require('node:path');
 const fs = require('node:fs');
-const crypto = require('node:crypto');
 const os = require('node:os');
+const { randomUUID, randomBytes } = require('node:crypto');
 
-const moment = require('moment');
 const debug = require('debug')('util');
 const { parse } = require('csv/sync');
-const { randomUUID } = require('node:crypto');
 
 exports.take = take;
 exports.loadModuleIfExists = requireModuleIfExists;
@@ -241,14 +238,31 @@ async function formatCsvToJson(filePath) {
   return rows;
 }
 
-// calculate an age from a year
 /**
- *
+ * @function toPlainDate
+ * @param input
+ * @description handles new Date() or string dates.
+ */
+function toPlainDate(input) {
+  if (typeof input === 'string') {
+    // 'YYYY-MM-DD' or a full ISO datetime
+    return Temporal.PlainDate.from(input.slice(0, 10));
+  }
+  // Date object or epoch millis
+  return Temporal.Instant
+    .fromEpochMilliseconds(new Date(input).getTime())
+    .toZonedDateTimeISO(Temporal.Now.timeZoneId())
+    .toPlainDate();
+}
+
+/**
+ * calculate an age from a year
  * @param dob
  */
 function calculateAge(dob) {
-  return moment().diff(dob, 'years');
+  return Temporal.Now.plainDateISO().since(toPlainDate(dob), { largestUnit: 'years' }).years;
 }
+
 
 /**
  *
@@ -356,7 +370,7 @@ function tempFilePath({ name, extension } = {}) {
     return path.join(dir, name);
   }
 
-  const randomName = crypto.randomBytes(16).toString('hex');
+  const randomName = randomBytes(16).toString('hex');
   const fileName = extension ? `${randomName}.${extension}` : randomName;
   return path.join(dir, fileName);
 }

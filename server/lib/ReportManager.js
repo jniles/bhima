@@ -39,7 +39,6 @@ function getReportDirectory() {
   return reportPath.endsWith(path.sep) ? reportPath : reportPath + path.sep;
 }
 
-
 const { FORCE_HTML_RECEIPT_RENDERER } = process.env;
 
 // renderers

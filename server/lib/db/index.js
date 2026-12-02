@@ -2,7 +2,6 @@
 const process = require('node:process');
 const mysql = require('mysql2/promise');
 const uuidParse = require('uuid-parse');
-const moment = require('moment');
 const debug = require('debug')('db');
 
 const Transaction = require('./transaction');
@@ -216,21 +215,29 @@ class DatabaseConnector {
     return data;
   }
 
-  convertDate(data, keys, format = 'YYYY-MM-DD HH:mm:ss') {
+  convertDate(data, keys) {
     debug(`#convert(): converting ${keys.length} properties to MySQL date.`);
+    
+    // format = 'YYYY-MM-DD HH:mm:ss'
+    const toFormattedDateTime = (d) => {
+      const zdt = Temporal.Instant
+        .fromEpochMilliseconds(new Date(d).getTime())
+        .toZonedDateTimeISO(Temporal.Now.timeZoneId());
+      return zdt.toPlainDateTime().toString({ smallestUnit: 'second' }).replace('T', ' ');
+    }
     // loop through each key
     keys.forEach(key => {
       const prop = data[key];
 
       // the key exists on the object and value is a string
       if (prop && isDate(new Date(prop))) {
-        data[key] = moment(new Date(data[key])).format(format);
+        data[key] = toFormattedDateTime(data[key])
       }
 
       // the key exists on the object and value is an array
       if (prop && Array.isArray(prop)) {
-        // Every item should be converted to binary
-        data[key] = data[key].map(v => moment(new Date(v)).format(format));
+        // Every item should be converted to a date. 
+        data[key] = data[key].map(toFormattedDateTime);
       }
     });
 

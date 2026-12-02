@@ -4,18 +4,13 @@
  * This library is used to render CSV data from UI-Grids.  The user experience
  * will be similar to using the print to pdf renderers, except it will allow
  * downloading as a comma separated file to the client.
- * @requires csv
- * @requires moment
+ * @requires csv/sync
  * @requires debug
  */
 
 const { stringify } = require('csv/sync');
-const moment = require('moment');
 const debug = require('debug')('renderer:csv');
-const { isDate } = require('../util');
-
-// @TODO discuss if this should be moved into its own library
-const DATE_FORMAT = 'DD/MM/YYYY H:mm:s';
+const { formatDateTimeIfExists } = require('./helpers');
 
 const headers = {
   'Content-Type' : 'text/csv',
@@ -100,15 +95,6 @@ function renderCSV(data, template, options = {}) {
   }
 }
 
-// converts a value to a date string if it is a date
-const convertIfDate = (csvValue) => {
-  if (isDate(csvValue)) {
-    return moment(csvValue).format(DATE_FORMAT);
-  }
-
-  return csvValue;
-};
-
 /**
  * @param csvRow
  * @function dateFormatter
@@ -118,7 +104,7 @@ const convertIfDate = (csvValue) => {
  */
 function dateFormatter(csvRow) {
   return Object.fromEntries(
-    Object.entries(csvRow).map(([key, value]) => [key, convertIfDate(value)])
+    Object.entries(csvRow).map(([key, value]) => [key, formatDateTimeIfExists(value)])
   );
 }
 

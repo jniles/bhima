@@ -4,10 +4,11 @@
  * This controller exposes an API to the client for reading and writing Payroll configuration
  */
 
-const moment = require('moment');
 const debug = require('debug')('bhima:payroll:configuration');
 const db = require('../../../lib/db');
 const util = require('../../../lib/util');
+const { formatDate } = require('../../../lib/renderers/helpers');
+
 
 // GET /payroll_config
 /**
@@ -43,7 +44,7 @@ async function list(req, res) {
 }
 
 /**
- * GET /PAYROLL_CONFIG/:ID
+ * GET /payroll_config/:id
  *
  * Returns the detail of a single Payroll
  * @param req
@@ -66,7 +67,7 @@ async function create(req, res) {
   const data = req.body;
 
   const { insertId } = await db.exec(sql, [data]);
-  data.dateTo = moment(data.dateTo).format('YYYY-MM-DD');
+  data.dateTo = formatDate(data.dateTo);
   await updateEmployeesBasicIndice(insertId, data.dateTo);
   res.status(201).json({ id : insertId });
 
@@ -276,8 +277,11 @@ async function updateEmployeesBasicIndice(payrollConfigurationId, dateTo) {
   employees.forEach(employee => {
     debug('processing:', employee);
 
-    employee.hiring_date = moment(employee.hiring_date).format('YYYY-MM-DD');
-    const yearsOfSeniority = parseInt(moment(dateTo).diff(employee.hiring_date, 'years'), 10);
+    employee.hiring_date = formatDate(employee.hiring_date);
+    const startDate = formatDate(dateTo);
+    const yearsOfSeniority = Temporal.PlainDate.from(startDate)
+      .since(Temporal.PlainDate.from(employee.hiring_date), { largestUnit: 'years' })
+      .years;
 
     // be default, we will increase the base index (assuming we've never increased it before)
     let yearsToIncrease = yearsOfSeniority;
@@ -287,9 +291,11 @@ async function updateEmployeesBasicIndice(payrollConfigurationId, dateTo) {
     // if this difference is greater than zero, the we will have to increment
     // the base index in relation to this difference
     if (employee.type === 'old') {
-      employee.lastDateIncrease = moment(employee.lastDateIncrease).format('YYYY-MM-DD');
-      const yearLastIncrementation = parseInt(moment(employee.lastDateIncrease).diff(employee.hiring_date, 'years'),
-        10);
+      employee.lastDateIncrease = formatDate(employee.lastDateIncrease);
+      const yearLastIncrementation = Temporal.PlainDate.from(startDate)
+        .since(Temporal.PlainDate.from(employee.lastDateIncrease), { largestUnit: 'years' })
+        .years;
+
       // the employee has already had their base index increased in the past, so
       // we will increase from their previous value to their current value.
       yearsToIncrease = yearsOfSeniority - yearLastIncrementation;

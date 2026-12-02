@@ -1,6 +1,5 @@
 /**
- * @overview lib/renderers/xlsxReceipt
- *
+ * @file lib/renderers/xlsxReceipt
  * @description
  * This library is just a shim to ensure API uniformity with other renderers.
  * it renders an Excel receipt(all recepits should follow this template's data structure).
@@ -25,7 +24,7 @@ exports.headers = headers;
  * @function render
  * @descrption
  * JSON Render Method
- * @param {Object} data - all information needed in the receipt
+ * @param {object} data - all information needed in the receipt
  * @returns Promise
  */
 function render(data) {

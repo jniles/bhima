@@ -2,8 +2,7 @@
  * @description
  * This library is just a shim to ensure API uniformity with other renderers.
  * it renders an Word report from html.
- * @module lib/renderers/xls
- * @requires juice
+ * @module lib/renderers/doc.js
  */
 
 const html = require('./html');
@@ -16,6 +15,12 @@ exports.render = render;
 exports.extension = '.doc';
 exports.headers = headers;
 
+/**
+ *
+ * @param data
+ * @param template
+ * @param options
+ */
 async function render(data, template, options) {
   const htmlString = await html.render(data, template, options);
   return Buffer.from(htmlString, 'utf8');

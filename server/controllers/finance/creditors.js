@@ -1,18 +1,18 @@
 /**
  * @module controllers/finance/creditors
- *
  * @description
  * This file contains lookup routes for creditors, as needed by the complex
  * journal vouchers page.
- *
  * @requires db
  * @requires NotFound
+ * @requires filter
  */
 
-const moment = require('moment');
 const db = require('../../lib/db');
 const NotFound = require('../../lib/errors/NotFound');
 const FilterParser = require('../../lib/filter');
+
+const { formatDate } = require('../../lib/renderers/helpers.js');
 
 exports.list = list;
 exports.detail = detail;
@@ -20,6 +20,8 @@ exports.getFinancialActivity = getFinancialActivity;
 
 /**
  * GET /creditors
+ * @param req
+ * @param res
  * @todo integration tests for this function
  */
 async function list(req, res) {
@@ -50,7 +52,8 @@ async function list(req, res) {
 
 /**
  * GET /creditors/:uuid
- *
+ * @param req
+ * @param res
  * @todo integration tests for this function
  */
 async function detail(req, res) {
@@ -73,8 +76,8 @@ async function detail(req, res) {
 }
 
 /**
+ * @param creditorUuid
  * @function balance
- *
  * @descripton
  * This function returns the balance of a creditor account with the hospital.
  *
@@ -107,8 +110,9 @@ function balance(creditorUuid) {
 /**
  * This function returns the Opening balance of a creditor account with the hospital
  * until a date from
- *
- * @method openingBalanceCreditor
+ * @param creditorUuid
+ * @param dateFrom
+ * @function openingBalanceCreditor
  */
 function openingBalanceCreditor(creditorUuid, dateFrom) {
   const creditorUid = db.bid(creditorUuid);
@@ -131,8 +135,10 @@ function openingBalanceCreditor(creditorUuid, dateFrom) {
 }
 
 /**
+ * @param creditorUuid
+ * @param dateFrom
+ * @param dateTo
  * @function getFinancialActivity
- *
  * @description
  * returns all transactions and balances associated with the Creditor.
  */
@@ -142,8 +148,8 @@ async function getFinancialActivity(creditorUuid, dateFrom, dateTo) {
   let filterBydateLegder = ``;
 
   if (dateFrom && dateTo) {
-    const transDateFrom = moment(dateFrom).format('YYYY-MM-DD');
-    const transDateTo = moment(dateTo).format('YYYY-MM-DD');
+    const transDateFrom = formatDate(dateFrom);
+    const transDateTo = formatDate(dateTo);
 
     filterBydatePosting = ` AND (DATE(p.trans_date) >= DATE('${transDateFrom}')
       AND DATE(p.trans_date) <= DATE('${transDateTo}'))`;
