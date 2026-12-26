@@ -2,7 +2,6 @@
  * @module Currencies
  *
  * Supports two routes for reading currency information from the database.
- *
  * @requires db
  */
 
@@ -12,6 +11,10 @@ const exchange = require('./exchange');
 
 exports.lookupCurrencyById = lookupCurrencyById;
 
+/**
+ *
+ * @param id
+ */
 function lookupCurrencyById(id) {
   const sql = `
     SELECT c.id, c.name, c.note, c.format_key,
@@ -23,12 +26,16 @@ function lookupCurrencyById(id) {
   return db.one(sql, id);
 }
 
-/** list currencies in the database */
+/**
+ * list currencies in the database
+ * @param req
+ * @param res
+ */
 exports.list = async function list(req, res) {
   const sql = `
     SELECT currency.id, currency.name, currency.note, currency.format_key,
       currency.symbol, currency.min_monentary_unit, latest_rate.date
-    FROM currency left join (select * from exchange_rate group by id order by date asc) as latest_rate
+    FROM currency LEFT JOIN (select * from exchange_rate group by id order by date asc) as latest_rate
     ON currency.id = latest_rate.currency_id group by currency.id;
   `;
 
@@ -36,13 +43,21 @@ exports.list = async function list(req, res) {
   res.status(200).json(rows);
 };
 
-/** get the details of a single currency */
+/**
+ * get the details of a single currency
+ * @param req
+ * @param res
+ */
 exports.detail = async function detail(req, res) {
   const row = await lookupCurrencyById(req.params.id);
   res.status(200).json(row);
 };
 
-/** get currencies information related to exchange rate */
+/**
+ * get currencies information related to exchange rate
+ * @param session
+ * @param params
+ */
 exports.getExchangeInformationForReports = async (session, params) => {
   const enterpriseId = session.enterprise.id;
   const enterpriseCurrencyId = Number(session.enterprise.currency_id);

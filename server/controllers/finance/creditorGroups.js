@@ -1,6 +1,5 @@
 /**
- * @overview CreditorGroups
- *
+ * @file CreditorGroups
  * @description
  * This controller exposes an API to the client for reading and creditor_groups
  */
@@ -9,6 +8,10 @@ const db = require('../../lib/db');
 const BadRequest = require('../../lib/errors/BadRequest');
 
 // GET /creditor_groups
+/**
+ *
+ * @param Uuid
+ */
 function lookupCreditorGroup(Uuid) {
   const sql = `
     SELECT enterprise_id, BUID(uuid) as uuid, name, account_id, locked
@@ -20,18 +23,23 @@ function lookupCreditorGroup(Uuid) {
 }
 
 // Lists of Creditor Groups
+/**
+ *
+ * @param req
+ * @param res
+ */
 async function list(req, res) {
   let sql = 'SELECT BUID(uuid) as uuid, name FROM creditor_group ;';
 
   if (req.query.detailed === '1') {
     sql = `
-      SELECT creditor_group.enterprise_id, BUID(creditor_group.uuid) AS uuid, creditor_group.name,
-        creditor_group.account_id, creditor_group.locked,
-        COUNT(creditor.uuid) AS total_creditors, account.number
-      FROM creditor_group
-      JOIN account ON account.id = creditor_group.account_id
-      LEFT JOIN creditor ON creditor.group_uuid = creditor_group.uuid
-      GROUP BY creditor_group.uuid`;
+      SELECT cg.enterprise_id, BUID(cg.uuid) AS uuid, ANY_VALUE(cg.name) AS name,
+        ANY_VALUE(cg.account_id) AS account_id, MAX(cg.locked) AS locked, 
+        COUNT(creditor.uuid) AS total_creditors, ANY_VALUE(account.number) AS number
+      FROM creditor_group cg
+        JOIN account ON account.id = cg.account_id
+        LEFT JOIN creditor ON creditor.group_uuid = cg.uuid
+      GROUP BY cg.uuid`;
   }
 
   const rows = await db.exec(sql);
@@ -39,20 +47,24 @@ async function list(req, res) {
 }
 
 /**
-* GET /creditor_groups/:uuid
-*
-* Returns the detail of a single Creditor Group
-*/
+ * GET /creditor_groups/:uuid
+ *
+ * Returns the detail of a single Creditor Group
+ * @param req
+ * @param res
+ */
 async function detail(req, res) {
   const record = await lookupCreditorGroup(req.params.uuid);
   res.status(200).json(record);
 }
 
 /**
-* POST /creditor_groups
-*
-* Insert new records in the creditor_group table
-*/
+ * POST /creditor_groups
+ *
+ * Insert new records in the creditor_group table
+ * @param req
+ * @param res
+ */
 async function create(req, res) {
   const data = req.body;
 
@@ -68,10 +80,12 @@ async function create(req, res) {
 }
 
 /**
-* PUT /creditor_groups/:uuid
-*
-* Update a creditor group based on its uuid
-*/
+ * PUT /creditor_groups/:uuid
+ *
+ * Update a creditor group based on its uuid
+ * @param req
+ * @param res
+ */
 async function update(req, res) {
   const sql = 'UPDATE creditor_group SET ? WHERE uuid = ?;';
 
@@ -83,10 +97,12 @@ async function update(req, res) {
 }
 
 /**
-* DELETE /creditor_groups/:uuid
-*
-* Delete an existing creditor group
-*/
+ * DELETE /creditor_groups/:uuid
+ *
+ * Delete an existing creditor group
+ * @param req
+ * @param res
+ */
 async function remove(req, res) {
   const sql = 'DELETE FROM creditor_group WHERE uuid = ?;';
   const uid = db.bid(req.params.uuid);

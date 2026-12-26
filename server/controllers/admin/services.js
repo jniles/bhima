@@ -1,13 +1,10 @@
 /**
- * @overview Services
- *
+ * @file Services
  * @description
  * The /services HTTP API endpoint
- *
  * @description
  * This controller is responsible for implementing all crud and others custom request
  * on the services table through the `/services` endpoint.
- *
  * @requires lib/util
  * @requires db
  * @requires NotFound
@@ -19,8 +16,9 @@ const NotFound = require('../../lib/errors/NotFound');
 const FilterParser = require('../../lib/filter');
 
 /**
- * @method list
- *
+ * @param req
+ * @param res
+ * @function list
  * @description
  * Returns an array of services from the database.
  */
@@ -61,11 +59,15 @@ async function list(req, res) {
 
 }
 
+/**
+ *
+ * @param req
+ * @param res
+ */
 async function countServiceByProject(req, res) {
   const sql = `
-  SELECT p.name AS project_name, p.abbr AS project_abbr, COUNT(*) AS total
-  FROM service AS s
-    LEFT JOIN project AS p ON s.project_id = p.id
+  SELECT MAX(p.name) AS project_name, MAX(p.abbr) AS project_abbr, COUNT(*) AS total
+  FROM service AS s LEFT JOIN project AS p ON s.project_id = p.id
   GROUP BY p.id ORDER BY s.name;`;
 
   const rows = await db.exec(sql);
@@ -73,8 +75,9 @@ async function countServiceByProject(req, res) {
 }
 
 /**
- * @method create
- *
+ * @param req
+ * @param res
+ * @function create
  * @description
  * Create a service in the database
  */
@@ -101,16 +104,14 @@ async function create(req, res) {
 }
 
 /**
-* Update a service in the database
-*
-* @param {object} req The express request object
-* @param {object} res The express response object
-*
-* @example
-* // PUT /services : update a service
-* let services = require('admin/services');
-* services.update(req, res);
-*/
+ * Update a service in the database
+ * @param {object} req The express request object
+ * @param {object} res The express response object
+ * @example
+ * // PUT /services : update a service
+ * let services = require('admin/services');
+ * services.update(req, res);
+ */
 async function update(req, res) {
   const queryData = req.body;
   delete queryData.uuid;
@@ -134,8 +135,9 @@ async function update(req, res) {
 }
 
 /**
- * @method remove
- *
+ * @param req
+ * @param res
+ * @function remove
  * @description
  * Remove a service in the database.
  */
@@ -145,8 +147,9 @@ async function remove(req, res) {
 }
 
 /**
- * @method detail
- *
+ * @param req
+ * @param res
+ * @function detail
  * @description
  * Return a service details from the database
  */
@@ -157,8 +160,8 @@ async function detail(req, res) {
 }
 
 /**
+ * @param uid
  * @function lookupCostCenterByServiceUuid
- *
  * @description
  * Looks up the cost center associated with a service by the service's uuid.
  */
@@ -168,8 +171,9 @@ async function lookupCostCenterByServiceUuid(uid) {
 }
 
 /**
+ * @param req
+ * @param res
  * @function lookupCostCenters
- *
  * @description
  * An HTTP interface to the lookupCostCentersByServiceUuid function.
  */
@@ -179,12 +183,10 @@ async function lookupCostCenter(req, res) {
 }
 
 /**
- * @method lookupService
- *
+ * @function lookupService
  * @description
  * Return a service instance from the database
- *
- * @param {String} uid - the uuid of a service
+ * @param {string} uid - the uuid of a service
  * @returns {Promise} - returns the result of teh database query
  */
 function lookupService(uid) {
@@ -202,14 +204,14 @@ function lookupService(uid) {
 }
 
 /**
- * @method setServiceCostCenter
- *
+ * @function setServiceCostCenter
  * @description
  * Set the cost center for a service.
  * Assumes both parameters exist!
- *
- * @param {String} service_uuid - the uuid of a service
+ * @param {string} service_uuid - the uuid of a service
  * @param {number} cost_center_id - the id of the cost center
+ * @param serviceUuid
+ * @param costCenterId
  * @returns {Promise} - returns the result of the database query
  */
 function setServiceCostCenter(serviceUuid, costCenterId) {

@@ -22,6 +22,9 @@ router.post('/actions', requireRoleManagement, assignActionToRole);
 /**
  * Restrict role and action changes to users that already hold the role-management
  * permission.  This keeps CAN_EDIT_ROLES authoritative for password resets.
+ * @param req
+ * @param res
+ * @param next
  */
 async function requireRoleManagement(req, res, next) {
   const userId = req.session?.user?.id;
@@ -43,7 +46,7 @@ async function list(req, res) {
   const sql = `
     SELECT BUID(r.uuid) as uuid, r.label, COUNT(ru.uuid) as numUsers
     FROM role r LEFT JOIN user_role ru ON r.uuid = ru.role_uuid
-    GROUP BY r.uuid
+    GROUP BY r.uuid, r.label
     ORDER BY r.label ASC
   `;
 
