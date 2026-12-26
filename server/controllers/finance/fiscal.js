@@ -323,20 +323,11 @@ async function getEnterpriseFiscalStart(req, res) {
 
 /**
  * @function lookupBalance
+ * @description Looks up the cumulative balances for a given fiscal year and period number.
  * @param {number} fiscalYearId fiscal year id
  * @param {number} periodNumber the period number
  */
 async function lookupBalance(fiscalYearId, periodNumber) {
-  const sql = `
-    SELECT t.period_id, a.id, a.label,
-      SUM(t.debit) AS debit, SUM(t.credit) AS credit, SUM(t.debit - t.credit) AS balance
-    FROM period_total AS t
-    JOIN account a ON a.id = t.account_id
-    JOIN period p ON p.id = t.period_id
-    WHERE t.fiscal_year_id = ? AND p.number <= ?
-    GROUP BY a.id HAVING balance <> 0;
-  `;
-
   const periodSql = `
     SELECT id FROM period WHERE fiscal_year_id = ? AND number = ?;
   `;
@@ -346,14 +337,21 @@ async function lookupBalance(fiscalYearId, periodNumber) {
     throw new NotFound(`Could not find the period ${periodNumber} for the fiscal year with id ${fiscalYearId}.`);
   }
 
+  const period = periods[0];
 
-  const period = periods[0]; // cleaner assignment
+  const sql = `
+    SELECT a.id, a.label,
+      SUM(t.debit) AS debit, SUM(t.credit) AS credit,
+      SUM(t.debit - t.credit) AS balance
+    FROM period_total AS t
+      JOIN account a ON a.id = t.account_id
+      JOIN period p ON p.id = t.period_id
+      WHERE t.fiscal_year_id = ? AND p.number <= ?
+    GROUP BY a.id, a.label HAVING balance <> 0;
+  `;
 
   const existTotalData = await db.exec(sql, [fiscalYearId, periodNumber]);
-
-  // Optimization: Create a Map for O(1) lookups instead of using _.find() in a loop
   const balanceMap = new Map(existTotalData.map(item => [item.id, item]));
-
   const allAccounts = await AccountService.lookupAccount();
 
   return allAccounts.map((item) => {
@@ -362,7 +360,7 @@ async function lookupBalance(fiscalYearId, periodNumber) {
     if (match) {
       return {
         ...item,
-        period_id: match.period_id,
+        period: period.id,
         debit: match.balance > 0 ? match.balance : 0,
         credit: match.balance < 0 ? Math.abs(match.balance) : 0,
       };
@@ -370,7 +368,7 @@ async function lookupBalance(fiscalYearId, periodNumber) {
 
     return {
       ...item,
-      period_id: period.id,
+      period: period.id,
       debit: 0,
       credit: 0,
     };
