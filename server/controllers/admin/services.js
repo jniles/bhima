@@ -67,7 +67,7 @@ async function list(req, res) {
 async function countServiceByProject(req, res) {
   const sql = `
   SELECT MAX(p.name) AS project_name, MAX(p.abbr) AS project_abbr, COUNT(*) AS total
-  FROM service AS s LEFT JOIN project AS p ON s.project_id = p.id
+    FROM service AS s LEFT JOIN project AS p ON s.project_id = p.id
   GROUP BY p.id ORDER BY s.name;`;
 
   const rows = await db.exec(sql);
