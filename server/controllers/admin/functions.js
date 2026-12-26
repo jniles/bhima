@@ -1,14 +1,17 @@
 /**
-* @module function Controller
-*
-* @description
-* This controller exposes an API to the client for reading and writing employee functions.
-* functions are job positions in English.
-*/
+ * @module function Controller
+ * @description
+ * This controller exposes an API to the client for reading and writing employee functions.
+ * functions are job positions in English.
+ */
 
 const db = require('../../lib/db');
 
 // GET /function
+/**
+ *
+ * @param id
+ */
 function lookupFunction(id) {
   const sql = `SELECT id, fonction_txt FROM fonction WHERE fonction.id = ?`;
   return db.one(sql, [id]);
@@ -16,11 +19,16 @@ function lookupFunction(id) {
 
 // Lists the functions of hospital employees and the number of employee
 // associated with each function.
+/**
+ *
+ * @param req
+ * @param res
+ */
 async function list(req, res) {
   const sql = `
     SELECT id, fonction_txt, COUNT(employee.uuid) as numEmployees
     FROM fonction LEFT JOIN employee ON fonction.id = employee.fonction_id
-    GROUP BY fonction.id;
+    GROUP BY fonction.id, fonction_txt;
   `;
 
   const rows = await db.exec(sql);
@@ -28,10 +36,12 @@ async function list(req, res) {
 }
 
 /**
-* GET /function/:id
-*
-* Returns the detail of a single function
-*/
+ * GET /function/:id
+ *
+ * Returns the detail of a single function
+ * @param req
+ * @param res
+ */
 async function detail(req, res) {
   const { id } = req.params;
 
@@ -40,6 +50,11 @@ async function detail(req, res) {
 }
 
 // POST /function
+/**
+ *
+ * @param req
+ * @param res
+ */
 async function create(req, res) {
   const sql = `INSERT INTO fonction SET ?`;
   const data = req.body;
@@ -49,6 +64,11 @@ async function create(req, res) {
 }
 
 // PUT /function /:id
+/**
+ *
+ * @param req
+ * @param res
+ */
 async function update(req, res) {
   const sql = `UPDATE fonction SET ? WHERE id = ?;`;
 
@@ -58,6 +78,11 @@ async function update(req, res) {
 }
 
 // DELETE /function/:id
+/**
+ *
+ * @param req
+ * @param res
+ */
 async function del(req, res) {
   await db.delete(
     'fonction', 'id', req.params.id, res, `Could not find a fonction with id ${req.params.id}`,

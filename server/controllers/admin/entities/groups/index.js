@@ -13,9 +13,14 @@ exports.update = update;
 exports.remove = remove;
 exports.create = create;
 
+/**
+ *
+ * @param req
+ * @param res
+ */
 async function list(req, res) {
   const query = `
-    SELECT BUID(eg.uuid) AS uuid, eg.label, GROUP_CONCAT(e.display_name, ', ') AS entities
+    SELECT BUID(eg.uuid) AS uuid, MAX(eg.label) as label, GROUP_CONCAT(e.display_name, ', ') AS entities
     FROM entity_group_entity ege
       JOIN entity_group eg ON eg.uuid = ege.entity_group_uuid
       JOIN entity e ON e.uuid = ege.entity_uuid
@@ -26,6 +31,10 @@ async function list(req, res) {
 
 }
 
+/**
+ *
+ * @param uuid
+ */
 async function lookupEntity(uuid) {
   const query = `
     SELECT BUID(uuid) AS uuid, label FROM entity_group
@@ -46,6 +55,11 @@ async function lookupEntity(uuid) {
   return group;
 }
 
+/**
+ *
+ * @param req
+ * @param res
+ */
 async function details(req, res) {
   const uuid = db.bid(req.params.uuid);
 
@@ -53,6 +67,11 @@ async function details(req, res) {
   res.status(200).json(bundle);
 }
 
+/**
+ *
+ * @param req
+ * @param res
+ */
 async function update(req, res) {
   const { entities } = req.body;
   const { uuid } = req.params;
@@ -85,6 +104,11 @@ async function update(req, res) {
   res.sendStatus(204);
 }
 
+/**
+ *
+ * @param req
+ * @param res
+ */
 async function remove(req, res) {
   const queryEntityGroup = `
     DELETE FROM entity_group WHERE uuid = ?;
@@ -101,6 +125,11 @@ async function remove(req, res) {
   res.sendStatus(204);
 }
 
+/**
+ *
+ * @param req
+ * @param res
+ */
 async function create(req, res) {
   const { entities } = req.body;
 

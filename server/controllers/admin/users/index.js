@@ -42,9 +42,9 @@ exports.depotUsersSupervision = depotUsersSupervision;
  */
 async function lookupUser(id) {
   let sql = `
-    SELECT user.id, user.username, user.email, user.display_name,
-      user.active, user.last_login, user.deactivated, user.enable_external_access,
-      user.preferred_language,
+    SELECT user.id, MAX(user.username) AS username, MAX(user.email) AS email, MAX(user.display_name) AS display_name,
+      MAX(user.active) AS active, MAX(user.last_login) AS last_login, MAX(user.deactivated) AS deactivated,
+      MAX(user.enable_external_access) AS enable_external_access, MAX(user.preferred_language) AS preferred_language,
       GROUP_CONCAT(DISTINCT role.label ORDER BY role.label DESC SEPARATOR ', ') AS roles,
       GROUP_CONCAT(DISTINCT depot.text ORDER BY depot.text DESC SEPARATOR ', ') AS depots,
       GROUP_CONCAT(DISTINCT cb.label ORDER BY cb.label DESC SEPARATOR ', ') AS cashboxes
@@ -82,18 +82,19 @@ async function fetchUser(params) {
   const filters = new FilterParser(options, { tableAlias : 'user' });
 
   const sql = `
-  SELECT user.id, user.display_name, user.username, user.deactivated, user.last_login,
-    user.enable_external_access, user.created_at, user.preferred_language,
-    GROUP_CONCAT(DISTINCT role.label ORDER BY role.label DESC SEPARATOR ', ') AS roles,
-    GROUP_CONCAT(DISTINCT depot.text ORDER BY depot.text DESC SEPARATOR ', ') AS depots,
-    GROUP_CONCAT(DISTINCT cb.label ORDER BY cb.label DESC SEPARATOR ', ') AS cashboxes
-  FROM user
-    LEFT JOIN user_role ur ON user.id = ur.user_id
-    LEFT JOIN role ON role.uuid = ur.role_uuid
-    LEFT JOIN depot_permission dp ON dp.user_id = user.id
-    LEFT JOIN depot ON dp.depot_uuid = depot.uuid
-    LEFT JOIN cashbox_permission ON user.id = cashbox_permission.user_id
-    LEFT JOIN cash_box cb ON cashbox_permission.cashbox_id = cb.id
+    SELECT user.id, MAX(user.username) AS username, MAX(user.email) AS email, MAX(user.display_name) AS display_name,
+      MAX(user.active) AS active, MAX(user.last_login) AS last_login, MAX(user.deactivated) AS deactivated,
+      MAX(user.enable_external_access) AS enable_external_access, MAX(user.preferred_language) AS preferred_language,
+      GROUP_CONCAT(DISTINCT role.label ORDER BY role.label DESC SEPARATOR ', ') AS roles,
+      GROUP_CONCAT(DISTINCT depot.text ORDER BY depot.text DESC SEPARATOR ', ') AS depots,
+      GROUP_CONCAT(DISTINCT cb.label ORDER BY cb.label DESC SEPARATOR ', ') AS cashboxes
+    FROM user
+      LEFT JOIN user_role ur ON user.id = ur.user_id
+      LEFT JOIN role ON role.uuid = ur.role_uuid
+      LEFT JOIN depot_permission dp ON dp.user_id = user.id
+      LEFT JOIN depot ON dp.depot_uuid = depot.uuid
+      LEFT JOIN cashbox_permission ON user.id = cashbox_permission.user_id
+      LEFT JOIN cash_box cb ON cashbox_permission.cashbox_id = cb.id
 `.trim();
 
   filters.equals('id');

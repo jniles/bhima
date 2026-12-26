@@ -281,17 +281,19 @@ async function getAllAnnualBalances(req, res) {
 
   const query = `
     SELECT
-      pt.account_id, a.number, a.label, a.type_id, at.type,
+      pt.account_id, MAX(a.number) AS number, MAX(a.label) AS label, 
+      MAX(a.type_id) AS type_id, MAX(at.type) AS type,
       IFNULL(SUM(pt.debit), 0) AS debit,
       IFNULL(SUM(pt.credit), 0) AS credit,
       IFNULL(SUM(pt.debit - pt.credit), 0) AS balance
     FROM period_total pt
-    JOIN account AS a ON a.id = pt.account_id
-    JOIN account_type AS at ON at.id = a.type_id
+      JOIN account AS a ON a.id = pt.account_id
+      JOIN account_type AS at ON at.id = a.type_id
     WHERE pt.fiscal_year_id = ?
     GROUP BY pt.account_id
     ORDER BY pt.account_id;
   `;
+
   const rows = await db.exec(query, [fiscalYearId]);
   res.status(200).json(rows);
 

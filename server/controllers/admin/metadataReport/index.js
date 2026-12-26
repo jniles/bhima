@@ -44,17 +44,21 @@ async function metadataCard(req, res) {
   `;
 
   const sqlData = `
-    SELECT BUID(sd.uuid) AS uuid, sd.date AS dateSurvey, sd.data_collector_management_id, sd.user_id,
-      BUID(sdi.uuid) AS survey_data_item_uuid, sdi.value,
-      GROUP_CONCAT(IF (clm.label IS NULL, sdi.value, clm.label) SEPARATOR ', ') AS datavalue,
-      sf.id AS survey_form_id, sf.name AS columnName, sf.label AS columnLabel, ms.patient_uuid
+    SELECT
+      BUID(sd.uuid) AS uuid, MAX(sd.date) AS dateSurvey,
+      MAX(sd.data_collector_management_id) AS data_collector_management_id,
+      MAX(sd.user_id) AS user_id, ANY_VALUE(BUID(sdi.uuid)) AS survey_data_item_uuid,
+      ANY_VALUE(sdi.value) AS value,
+      GROUP_CONCAT(IF(clm.label IS NULL, sdi.value, clm.label) SEPARATOR ', ') AS datavalue,
+      sf.id AS survey_form_id, sf.name AS columnName, sf.label AS columnLabel,
+      ANY_VALUE(ms.patient_uuid) AS patient_uuid
     FROM survey_data AS sd
       JOIN survey_data_item AS sdi ON sdi.survey_data_uuid = sd.uuid
       JOIN survey_form AS sf ON sf.id = sdi.survey_form_id
-      LEFT JOIN choices_list_management clm ON (clm.id = sdi.value AND (sf.type = 3 OR sf.type = 4))
+      LEFT JOIN choices_list_management AS clm ON clm.id = sdi.value AND sf.type IN (3, 4)
       LEFT JOIN medical_sheet AS ms ON ms.survey_data_uuid = sd.uuid
     WHERE sd.uuid = ?
-    GROUP BY sf.id
+    GROUP BY sf.id;
   `;
 
   const dbPromises = [
@@ -70,7 +74,7 @@ async function metadataCard(req, res) {
   surveyFormElements.forEach(element => {
     data.surveyData.forEach(item => {
       if (element.name === item.columnName) {
-        // Delete 'client' in the beggining of path
+        // Delete 'client' in the beginning of path
         if (element.typeForm === 'image') {
           element.value = item.datavalue.replace('client', '');
         } else {
