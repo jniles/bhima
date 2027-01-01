@@ -111,7 +111,7 @@
     "argon2": "^0.45.2",
     "bootstrap": "^3.4.1",
     "caniuse-lite": "^1.0.30001812",
-    "chart.js": "^4.5.1",
+    "chart.js": "^4.6.4",
     "chartjs-plugin-datalabels": "^2.2.0",
     "cron": "^5.0.1",
     "cross-env": "^10.1.0",
